@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ontario Wait Times</title>
+<link rel="preconnect" href="https://or.hqontario.ca" crossorigin>
 <style>
 	:root {
 		--bg: #F0F0F0; --fg: #000000; --text: #111111; --muted: #3C4043; --nodata: #5F6368;
@@ -88,7 +89,7 @@
 		border: 1px solid var(--border); background: var(--white); display: flex; flex-wrap: wrap;
 		align-items: flex-start; color: var(--text);
 	}
-	.panel .chart { margin: 8px; flex: none; }
+	.panel .chart { margin: 8px; flex: none; touch-action: pan-y; }
 	.side { flex: 1 1 300px; max-width: 470px; min-width: 0; }  /* title and details, beside the chart */
 	.side.screening { max-width: 720px; }
 	.ptitle { margin: 8px 10px 0 4px; font-size: 14px; font-weight: bold; color: var(--text); }
@@ -120,7 +121,6 @@
 	table.lag td { padding: 2px 6px; text-align: right; height: 20px; }
 	.footer { margin-top: 4px; }
 	.title { font-size: 16px; font-weight: bold; margin: 0 0 8px; }
-	.kofi { margin-top: 4px; }
 	.tip {
 		position: fixed; z-index: 50; background: var(--tip); color: #000; border: 1px solid #767676;
 		padding: 4px 6px; white-space: pre-line; pointer-events: none;
@@ -132,7 +132,6 @@
 	}
 	.ss-list li { padding: 1px 4px; white-space: nowrap; cursor: default; }
 	.ss-list li.active { background: #DCE7F7; }
-	.panel .chart { touch-action: pan-y; }
 	[hidden] { display: none !important; }
 
 	/* Touch screens: finger-sized controls at any width. */
@@ -265,14 +264,13 @@
 		<div class="lagwrap"><table class="lag"><thead><tr><th>Lag (months)</th><th>Mean Spearman rho</th><th>Leader still top 3</th><th>Chance (3/n)</th><th>Month pairs</th></tr></thead><tbody id="lagBody"></tbody></table></div>
 	</fieldset>
 	<div class="footer">From <a href="https://www.ontariohealth.ca" target="_blank" rel="noopener">www.ontariohealth.ca</a><span id="updated">.</span> &#9749; If you found this page useful, consider buying me a coffee at <a href="https://ko-fi.com/small_____" target="_blank" rel="noopener">ko-fi.com/small_____</a></div>
-	<div class="kofi"></div>
 </div>
 <div class="tip" id="tip" hidden></div>
-<script src="contacts.js"></script>
-<script src="screening.js"></script>
+<script async src="contacts.js" data-sets="CT_CONTACTS"></script>
+<script async src="screening.js" data-sets="CT_SCREENING"></script>
 <script>
 "use strict";
-// Port of ctwaits/core.py and ctwaits/gui.py. Data: Ontario Health's public wait-time API
+// Data: Ontario Health's public wait-time API
 // (or.hqontario.ca allows any origin). Breast screening comes from screening.js, a daily
 // snapshot, because that API only answers pages on www.ontariohealth.ca.
 
@@ -288,7 +286,7 @@ const P90_LABEL = "90th percentile wait time (days)";
 const RESULTS_HINT = "Search results. Click a column header to sort. Click a site to show or hide its details.";
 const SCREENING_CAP_NOTE = "Some outlying breast screening sites may be missing from this search.";
 const PRIORITY_HELP = "P2-- Urgent; 2 day target\nP3-- Semi-Urgent/Suspected Cancer; 10 day target\nP4-- Non-Urgent/Elective; 28 day target";
-const WINDOW = 12, LAGS = [1, 3, 6, 12], MIN_SITES = 6, WORKERS = 8, TIMEOUT_MS = 30000;
+const WINDOW = 12, LAGS = [1, 3, 6, 12], MIN_SITES = 6, TIMEOUT_MS = 30000;
 // Smaller screens: phones get short column headings and a stacked layout; touch screens get "Tap" wording.
 const PHONE = matchMedia("(max-width: 640px)"), TOUCH = matchMedia("(pointer: coarse)");
 const resultsHint = () => TOUCH.matches ? RESULTS_HINT.replace(/Click/g, "Tap") : RESULTS_HINT;
@@ -416,12 +414,18 @@ function service(modality, procedure = null, wait = 2) {
 }
 
 // ---------------------------------------------------------------- API wrappers
-async function geocode(postal) {
-	const code = normalizePostal(postal);
+// The last postal code and its coordinates are remembered in this browser only.
+const POSTAL_KEY = "ctwaits.postal", PLACE_KEY = "ctwaits.place";
+function stored(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+function store(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage blocked */ } }
+async function geocode(code) {
+	const [savedCode, lat, lng] = stored(PLACE_KEY).split(",");
+	if (savedCode === code) return [Number(lat), Number(lng)];
 	const d = await fetchJson(`${BASE}/city/postalcode/${code}`);
 	if (!d || typeof d !== "object" || d.Latitude == null || d.Latitude === "" || d.Longitude == null || d.Longitude === "")
 		throw new ApiError(`Postal code ${code} was not recognised by the Ontario Health lookup.`);
 	if (!d.InOntario) throw new Error(`Postal code ${code} is not in Ontario.`);
+	store(PLACE_KEY, [code, d.Latitude, d.Longitude].join(","));
 	return [Number(d.Latitude), Number(d.Longitude)];
 }
 function isSickKids(r) {
@@ -442,20 +446,20 @@ function fullAddress(s) {
 	return [s.address, [s.city, pc].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 }
 const PROVINCE_SITE = {id: PROVINCIAL_ID, name: PROVINCIAL_NAME, address: "", city: "", postalCode: "", distanceKm: 0};
-async function nearbySites(lat, lng, maxKm, svc) {
-	const sites = [], seen = new Set();
-	for (let page = 1; page <= 100; page++) {
-		let rows = await fetchJson(svc.listUrl(lat, lng, page));
+// Yields the sites within maxKm one list page at a time, nearest first. The next page is requested
+// before a page is handed over, so it is ahead of that page's history requests in the browser's queue.
+async function* nearbySites(lat, lng, maxKm, svc) {
+	const seen = new Set();
+	let next = fetchJson(svc.listUrl(lat, lng, 1));
+	for (let page = 1; next; page++) {
+		let rows = await next;
 		if (!Array.isArray(rows)) throw new ApiError("Site list response was not a list.");
 		rows = rows.filter(r => Number(r.Id) !== PROVINCIAL_ID && !seen.has(Number(r.Id)));
-		if (!rows.length) break;
-		for (const r of rows) {
-			seen.add(Number(r.Id));
-			if (Number(r.Distance) <= maxKm && !isSickKids(r)) sites.push(siteFromApi(r));
-		}
-		if (Number(rows[rows.length - 1].Distance) > maxKm) break;
+		rows.forEach(r => seen.add(Number(r.Id)));
+		const more = rows.length && Number(rows[rows.length - 1].Distance) <= maxKm && page < 100;
+		next = more ? fetchJson(svc.listUrl(lat, lng, page + 1)) : null;
+		yield rows.filter(r => Number(r.Distance) <= maxKm && !isSickKids(r)).map(siteFromApi);
 	}
-	return sites;
 }
 function parseChart(rows) {
 	if (!Array.isArray(rows)) throw new ApiError("History response was not a list.");
@@ -473,12 +477,12 @@ function parseChart(rows) {
 	}
 	return h;
 }
-const siteHistory = async (id, svc) => parseChart(await fetchJson(svc.chartUrl(id)));
-async function fetchHistories(ids, svc) {
-	const out = new Map(), queue = [...ids];
-	const worker = async () => { while (queue.length) { const id = queue.shift(); out.set(id, await siteHistory(id, svc)); } };
-	await Promise.all(Array.from({length: Math.min(WORKERS, ids.length)}, worker));
-	return new Map(ids.map(id => [id, out.get(id)]));
+// A history is requested as soon as its site is known. The browser allows six requests to the API at
+// a time and queues the rest. A failure is held until the search awaits it.
+function siteHistory(id, svc) {
+	const h = fetchJson(svc.chartUrl(id)).then(parseChart);
+	h.catch(() => {});
+	return h;
 }
 async function procedures() {
 	const rows = await fetchJson(`${BASE}/surgery/getsurgeriesbyname/surgical/${LANG}/${AGE}/`);
@@ -579,8 +583,9 @@ function screeningFromRaw(r, lat, lng) {
 	const spoken = [["english", "English"], ["french", "French"]].filter(([k]) => langs[k]).map(([, n]) => n);
 	let toll = formatPhone(r.tollFree);
 	if (toll && !toll.startsWith("1-")) toll = "1-" + toll;
-	const waitText = days != null ? (String(r.waitTime || "").trim() || `${g(days)} days`) : "Not available";
-	const m = /^\s*(\d+)/.exec(waitText);
+	const given = String(r.waitTime || "").trim();  // normally a range of weeks, such as "2 to 4 weeks"
+	const waitText = days != null ? (given || `${g(days)} days`) : "Not available";
+	const m = /^(\d+)/.exec(given);
 	const s = {
 		id: String(r.id || ""), name: String(r.name || "").trim(),
 		address: [a.line_1, a.line_2].filter(x => x && String(x).trim()).map(x => String(x).trim()).join(", "),
@@ -606,18 +611,25 @@ function cmpTuple(a, b) {
 }
 
 // ---------------------------------------------------------------- contacts
-const CONTACTS = new Map(((window.CT_CONTACTS || {}).sites || []).map(s => [Number(s.id), s]));
-const CHECKED = (window.CT_CONTACTS || {}).checked || "";
-const contactFor = id => CONTACTS.get(Number(id)) || null;
+// contacts.js and screening.js load alongside the page instead of holding it up. Each sets one global;
+// dataReady settles once both have loaded or failed, and a search waits for it before showing anything.
+const dataReady = Promise.all([...document.querySelectorAll("script[data-sets]")].map(script => new Promise(done => {
+	if (window[script.dataset.sets]) done(); else script.onload = script.onerror = done;
+})));
+let contacts = null;
+function contactFor(id) {
+	contacts ??= new Map(((window.CT_CONTACTS || {}).sites || []).map(s => [Number(s.id), s]));
+	return contacts.get(Number(id)) || null;
+}
 const imagingFax = (c, modality) => modality === "MRI" ? (c.mri_fax || c.di_fax) : c.di_fax;
 
 // ---------------------------------------------------------------- one-shot analysis
-async function analyze(postal, radius, svc, priority) {
-	const code = normalizePostal(postal);
-	radius = normalizeRadius(radius);
+async function analyze(code, radius, svc, priority) {
 	const p = svc.hasHistory ? priority : null;
+	const provinceHistory = svc.hasHistory ? siteHistory(PROVINCIAL_ID, svc) : null;  // needs no location, so it starts first
 	const [lat, lng] = await geocode(code);
 	if (svc.isScreening) {
+		await dataReady;
 		const snap = window.CT_SCREENING;
 		if (!snap || !Array.isArray(snap.sites)) throw new ApiError("Breast screening data is not available in this copy of the page.");
 		const scr = snap.sites.map(r => screeningFromRaw(r, lat, lng)).filter(s => s.distanceKm <= radius);
@@ -625,21 +637,24 @@ async function analyze(postal, radius, svc, priority) {
 		if (!scr.length) throw new ApiError(`No breast screening sites found within ${g(radius)} km of ${code}.`);
 		const dates = scr.map(s => s.lastUpdated).filter(Boolean).sort((a, b) => a - b);
 		return {postal: code, svc, priority: null, radius, latestMonth: null, lastUpdated: formatDate(dates[dates.length - 1]),
-			screening: scr, screeningComplete: snap.complete !== false, today: new Date()};
+			screening: scr, screeningComplete: snap.complete !== false};
 	}
-	const sites = await nearbySites(lat, lng, radius, svc);
+	const sites = [], pending = [];
+	for await (const page of nearbySites(lat, lng, radius, svc)) {
+		for (const s of page) { sites.push(s); pending.push(siteHistory(s.id, svc)); }
+	}
 	if (!sites.length) throw new ApiError(`No sites report ${svc.label} within ${g(radius)} km of ${code}.`);
-	const hists = await fetchHistories([...sites.map(s => s.id), PROVINCIAL_ID], svc);
-	const province = hists.get(PROVINCIAL_ID) || null;
-	hists.delete(PROVINCIAL_ID);
+	const loaded = await Promise.all(pending);
+	const hists = new Map(sites.map((s, i) => [s.id, loaded[i]]));
+	const province = await provinceHistory;
 	const months = monthKeys(hists);
 	const rows = rank(sites, hists, p);
 	const ranked = new Set(rows.map(r => r.site.id));
 	const noData = sites.filter(s => !ranked.has(s.id)).map(s => ({site: s, latest: null, median: null, monthsAvailable: 0}));
 	const latest = months.length ? months[months.length - 1] : null;
 	return {postal: code, svc, priority: p, radius, latestMonth: latest, lastUpdated: monthLong(latest),
-		sites, hists, province, provinceRow: province ? summarize(PROVINCE_SITE, province.p90, p, months) : null,
-		rows, noData, lagStats: persistence(hists, p), window: months.slice(-WINDOW), today: new Date()};
+		hists, province, provinceRow: summarize(PROVINCE_SITE, province.p90, p, months),
+		rows, noData, lagStats: persistence(hists, p), window: months.slice(-WINDOW)};
 }
 
 // ---------------------------------------------------------------- chart
@@ -750,10 +765,25 @@ function onKind() {
 	$("priority").disabled = screening;
 	$("prioHelp").hidden = screening;
 	if (surgery && !state.procs.length) loadProcedures();
+	prefetch();
 }
 document.querySelectorAll("input[name=kind]").forEach(r => r.addEventListener("change", onKind));
 $("imaging").addEventListener("change", onKind);
 $("wait").addEventListener("change", loadTargets);
+// Once the form names a place and a service, fetch what any search for them starts with: the
+// coordinates, the Ontario history and the first page of sites. Search then finds them in the cache.
+function prefetch() {
+	let svc, code;
+	try { svc = currentService(); code = normalizePostal($("postal").value); } catch (e) { return; }
+	const place = geocode(code);
+	if (svc.hasHistory) {
+		siteHistory(PROVINCIAL_ID, svc);
+		place.then(([lat, lng]) => fetchJson(svc.listUrl(lat, lng, 1))).catch(() => {});
+	}
+	place.catch(() => {});  // search() reports any problem
+}
+$("postal").addEventListener("input", prefetch);
+$("wait").addEventListener("change", prefetch);
 
 let procsLoading = false;
 async function loadProcedures() {
@@ -807,6 +837,7 @@ function pick(p) {
 	$("proc").value = p.name;
 	hideList();
 	loadTargets();
+	prefetch();
 }
 $("proc").addEventListener("input", () => {
 	if (state.selectedProc && $("proc").value !== state.selectedProc.name) state.selectedProc = null;
@@ -905,7 +936,7 @@ async function search() {
 	if (TOUCH.matches && document.activeElement) document.activeElement.blur();  // put the on-screen keyboard away
 	setBusy(true);
 	try {
-		const a = await analyze(postal, radius, svc, priority);
+		const [a] = await Promise.all([analyze(postal, radius, svc, priority), dataReady]);
 		setBusy(false);
 		show(a);
 		if (PHONE.matches) $("results").scrollIntoView({block: "start"});
@@ -922,14 +953,9 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------------------------------------------------------------- results table
-// The last postal code is remembered in this browser only.
-const POSTAL_KEY = "ctwaits.postal";
-function rememberPostal(code) { try { localStorage.setItem(POSTAL_KEY, code); } catch (e) { /* storage blocked */ } }
-function recallPostal() { try { return localStorage.getItem(POSTAL_KEY) || ""; } catch (e) { return ""; } }
-
 function show(a) {
 	state.analysis = a;
-	rememberPostal(a.postal);
+	store(POSTAL_KEY, a.postal);
 	const svc = a.svc;
 	let specs = [], hint = resultsHint();
 	if (svc.isScreening) {
@@ -957,7 +983,6 @@ function show(a) {
 	$("resultsHint").textContent = hint;
 	state.specs = specs;
 	state.sortDesc = false;
-	state.openId = null;
 	const first = sortedSpecs().find(s => s.kind === "site");
 	state.selId = first ? first.id : null;
 	state.openId = state.selId;
@@ -1123,7 +1148,8 @@ function contactBox(site, svc) {
 			[...byDomain.entries()].slice(0, 3).forEach(([d, u], i) => { if (i) src.append(", "); src.append(link(d, u)); });
 			box.append(src);
 		}
-		const checked = (c.checked || CHECKED) ? `Checked ${formatDate(parseIsoDate(c.checked || CHECKED))}. ` : "";
+		const when = c.checked || window.CT_CONTACTS.checked;
+		const checked = when ? `Checked ${formatDate(parseIsoDate(when))}. ` : "";
 		const caution = c.confidence === "low" ? "Found in a directory listing; confirm with the hospital before faxing."
 			: c.verified === false ? "The source page could not be re-checked automatically; confirm before faxing."
 			: "Confirm the fax number before sending patient information.";
@@ -1256,7 +1282,7 @@ addEventListener("resize", () => {
 
 // ---------------------------------------------------------------- start
 $("resultsHint").textContent = resultsHint();
-$("postal").value = recallPostal();
+$("postal").value = stored(POSTAL_KEY);
 drawHeadings();
 $("tbody").append(el("tr", {}, el("td", {colspan: 4, class: "empty", text: "No results yet."})));
 onKind();
