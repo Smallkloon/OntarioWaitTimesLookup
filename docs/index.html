@@ -35,6 +35,8 @@
 	.radios { display: flex; height: 21px; align-items: center; }
 	.radios label { margin-right: 12px; display: flex; align-items: center; gap: 3px; }
 	.radios input { margin: 0; }
+	#emergencyNotice { margin-top: 8px; line-height: 1.4; }
+	#measure { width: 100%; }
 	button {
 		font: inherit; height: 23px; min-width: 88px; padding: 0 10px; color: var(--fg);
 		background: #E1E1E1; border: 1px solid #ADADAD; border-radius: 0; cursor: default;
@@ -191,7 +193,10 @@
 		.field input[type=text], .ss, #imaging, #wait, #priority { width: 100%; }
 		.searchcell { margin-right: 0; }
 		.field.act button, .progress { width: 100%; min-width: 0; }
-		.radios { height: 40px; }
+		.radios { min-height: 40px; height: auto; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+		.radios label { margin: 0; font-size: 14px; gap: 4px; }
+		#tree.emergency col.c-b { width: 76px; }
+		#tree.emergency td.num { font-size: 13px; }
 		.ss-list { max-width: calc(100vw - 32px); max-height: 50vh; }
 		.ss-list li { white-space: normal; padding: 9px 8px; border-bottom: 1px solid var(--grid); }
 		fieldset.results { border: 0; padding: 0; margin: 16px 0 0; }
@@ -226,6 +231,7 @@
 				<div class="radios">
 					<label><input type="radio" name="kind" value="imaging" checked> Imaging</label>
 					<label><input type="radio" name="kind" value="surgery"> Surgery</label>
+					<label><input type="radio" name="kind" value="emergency"> Emergency</label>
 				</div>
 			</div>
 		</div>
@@ -241,13 +247,20 @@
 					<select id="wait"><option value="2">Decision to surgery (Wait 2)</option><option value="1">Referral to first appointment (Wait 1)</option></select>
 				</div>
 			</div>
-			<div class="field prio"><span class="cap">Priority<span class="help" id="prioHelp">(?)</span></span>
+			<label class="field" id="emergencyOpts" hidden><span class="cap">Emergency measure</span>
+				<select id="measure"></select>
+			</label>
+			<div class="field prio" id="priorityOpts"><span class="cap">Priority<span class="help" id="prioHelp">(?)</span></span>
 				<select id="priority"><option>2</option><option>3</option><option selected>4</option></select>
 			</div>
 			<div class="field act"><span class="cap">&nbsp;</span>
 				<div class="searchcell"><button id="searchBtn">Search</button><div class="progress" id="progress" hidden><div class="bar"></div></div></div>
 			</div>
 			<div class="field act"><span class="cap">&nbsp;</span><button id="exportBtn" disabled>Export CSV</button></div>
+		</div>
+		<div id="emergencyNotice" hidden>
+			<strong>In an emergency, call 911 or go to the nearest emergency department.</strong>
+			This website displays historical wait times and may include closed sites. Check opening hours on the linked hospital website before visiting the emergency department.
 		</div>
 	</div>
 	<fieldset class="results" id="results"><legend id="resultsHint">Search results. Click a column header to sort. Click a site to show or hide its details.</legend>
@@ -267,6 +280,7 @@
 </div>
 <div class="tip" id="tip" hidden></div>
 <script async src="contacts.js" data-sets="CT_CONTACTS"></script>
+<script async src="emergency.js" data-sets="CT_EMERGENCY"></script>
 <script async src="screening.js" data-sets="CT_SCREENING"></script>
 <script>
 "use strict";
@@ -380,9 +394,11 @@ function fetchJson(url) {
 			const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
 			try {
 				const r = await fetch(url, {signal: ctl.signal});
+				if (r.status === 429) throw new ApiError("Ontario Health is limiting requests. Please try again later.");
 				if (!r.ok) throw new Error(`HTTP Error ${r.status}`);
 				return await r.json();
 			} catch (e) {
+				if (e instanceof ApiError) throw e;
 				last = e;
 			} finally {
 				clearTimeout(timer);
@@ -396,7 +412,19 @@ function fetchJson(url) {
 }
 
 // ---------------------------------------------------------------- services
-function service(modality, procedure = null, wait = 2) {
+const ER_MEASURES = {
+	PIA: "Time to first assessment",
+	L: "Total stay, low urgency, discharged",
+	NAH: "Total stay, high urgency, discharged",
+	A: "Total stay, admitted to hospital",
+};
+const ER_BASE = "https://drivepublic.hqontario.ca/Report/GetWaitTimesEDData";
+function service(modality, procedure = null, wait = 2, measure = "PIA") {
+	if (modality === "EMERGENCY") return {
+		modality, measure, isEmergency: true, hasHistory: true,
+		label: `Emergency, ${ER_MEASURES[measure]}`,
+		withinVerb: measure === "A" ? "admitted" : "discharged",
+	};
 	const s = {modality, procedure, wait};
 	s.isSurgery = modality === "SURGERY";
 	s.isScreening = modality === "BREAST";
@@ -611,8 +639,8 @@ function cmpTuple(a, b) {
 }
 
 // ---------------------------------------------------------------- contacts
-// contacts.js and screening.js load alongside the page instead of holding it up. Each sets one global;
-// dataReady settles once both have loaded or failed, and a search waits for it before showing anything.
+// Local datasets load alongside the page. Each sets one global.
+// dataReady settles once all have loaded or failed, and a search waits for it before showing anything.
 const dataReady = Promise.all([...document.querySelectorAll("script[data-sets]")].map(script => new Promise(done => {
 	if (window[script.dataset.sets]) done(); else script.onload = script.onerror = done;
 })));
@@ -623,10 +651,51 @@ function contactFor(id) {
 }
 const imagingFax = (c, modality) => modality === "MRI" ? (c.mri_fax || c.di_fax) : c.di_fax;
 
+// One ER report includes every measure and Ontario. Cache by site across measure changes.
+function emergencyHistory(rows, id, measure) {
+	const h = {p90: {}, within: {}, cases: {}, targets: {}};
+	let newest = "";
+	for (const r of rows) {
+		if (Number(r.Org_ID) !== id || r.ResultType !== measure) continue;
+		const key = r.Key;
+		h.p90[key] = {[measure]: parseNumber(r.WaitTime_90percentile)};
+		h.within[key] = {[measure]: parseNumber(r.WaitTime_percent_within_target)};
+		h.cases[key] = {[measure]: parseNumber(r.number_of_cases)};
+		if (key > newest) { newest = key; h.targets[measure] = parseNumber(r.Target); }
+	}
+	return h;
+}
+
+async function emergencyReports(sites, measure) {
+	const reports = [];
+	// Bound concurrency even under HTTP/2. Stop taking work on the first error.
+	let next = 0;
+	async function worker() {
+		while (next < sites.length) {
+			const i = next++;
+			try {
+				const rows = await fetchJson(`${ER_BASE}?org_ID=${sites[i].id}&showOnlyLatestPeriod=false&lang=en`);
+				if (rows != null && !Array.isArray(rows)) throw new ApiError("Invalid emergency report.");
+				reports[i] = rows ?? [];
+			} catch (e) {
+				next = sites.length;
+				throw e;
+			}
+		}
+	}
+	await Promise.all(Array.from({length: Math.min(3, sites.length)}, worker));
+	const provincial = reports.find(rows => rows.some(r => Number(r.Org_ID) === PROVINCIAL_ID && r.ResultType === measure));
+	if (!provincial) throw new ApiError("No Ontario figures available for this emergency measure.");
+	return {
+		province: emergencyHistory(provincial, PROVINCIAL_ID, measure),
+		hists: new Map(sites.map((s, i) => [s.id, emergencyHistory(reports[i], s.id, measure)])),
+	};
+}
+
 // ---------------------------------------------------------------- one-shot analysis
 async function analyze(code, radius, svc, priority) {
-	const p = svc.hasHistory ? priority : null;
-	const provinceHistory = svc.hasHistory ? siteHistory(PROVINCIAL_ID, svc) : null;  // needs no location, so it starts first
+	const p = svc.measure ?? priority;
+	const provinceHistory = svc.hasHistory && !svc.isEmergency ? siteHistory(PROVINCIAL_ID, svc) : null;  // needs no location, so it starts first
 	const [lat, lng] = await geocode(code);
 	if (svc.isScreening) {
 		await dataReady;
@@ -640,19 +709,36 @@ async function analyze(code, radius, svc, priority) {
 			screening: scr, screeningComplete: snap.complete !== false};
 	}
 	const sites = [], pending = [];
-	for await (const page of nearbySites(lat, lng, radius, svc)) {
-		for (const s of page) { sites.push(s); pending.push(siteHistory(s.id, svc)); }
+	if (svc.isEmergency) {
+		await dataReady;
+		const directory = window.CT_EMERGENCY;
+		if (!Array.isArray(directory)) throw new ApiError("The emergency site directory is unavailable.");
+		for (const s of directory) {
+			const distanceKm = haversineKm(lat, lng, s.latitude, s.longitude);
+			if (distanceKm <= radius) sites.push({...s, distanceKm});
+		}
+		sites.sort((a, b) => a.distanceKm - b.distanceKm);
+	} else {
+		for await (const page of nearbySites(lat, lng, radius, svc)) {
+			for (const s of page) { sites.push(s); pending.push(siteHistory(s.id, svc)); }
+		}
 	}
 	if (!sites.length) throw new ApiError(`No sites report ${svc.label} within ${g(radius)} km of ${code}.`);
-	const loaded = await Promise.all(pending);
-	const hists = new Map(sites.map((s, i) => [s.id, loaded[i]]));
-	const province = await provinceHistory;
+	let hists, province;
+	if (svc.isEmergency) {
+		({hists, province} = await emergencyReports(sites, svc.measure));
+	} else {
+		const loaded = await Promise.all(pending);
+		hists = new Map(sites.map((s, i) => [s.id, loaded[i]]));
+		province = await provinceHistory;
+	}
 	const months = monthKeys(hists);
 	const rows = rank(sites, hists, p);
+	if (svc.isEmergency && !rows.length) throw new ApiError("No recent figures for this emergency measure within the selected radius.");
 	const ranked = new Set(rows.map(r => r.site.id));
-	const noData = sites.filter(s => !ranked.has(s.id)).map(s => ({site: s, latest: null, median: null, monthsAvailable: 0}));
+	const noData = svc.isEmergency ? [] : sites.filter(s => !ranked.has(s.id)).map(s => ({site: s, latest: null, median: null, monthsAvailable: 0}));
 	const latest = months.length ? months[months.length - 1] : null;
-	return {postal: code, svc, priority: p, radius, latestMonth: latest, lastUpdated: monthLong(latest),
+	return {postal: code, svc, priority, radius, latestMonth: latest, lastUpdated: monthLong(latest),
 		hists, province, provinceRow: summarize(PROVINCE_SITE, province.p90, p, months),
 		rows, noData, lagStats: persistence(hists, p), window: months.slice(-WINDOW)};
 }
@@ -668,7 +754,12 @@ function niceStep(span) {
 	for (const m of [1, 2, 2.5, 5, 10]) if (raw <= m * mag) return m * mag;
 	return 10 * mag;
 }
-function lineChart(months, series, target, yTitle, W = 500, H = 230) {
+function fmtHours(v) {
+	if (v == null) return "n/a";
+	const m = Math.round(v * 60);
+	return m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`;
+}
+function lineChart(months, series, target, yTitle, W, formatTime, H = 230) {
 	const svg = svgEl("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "chart", "font-family": '"Segoe UI", Tahoma, Arial, sans-serif', "font-size": 11});
 	const narrow = W < 400;  // narrow charts start the title and legend at the left edge, above the axis labels
 	const lh = 16, L = 46, R = 12, T = Math.round(lh * 2.4) + (narrow ? 8 : 0), B = Math.round(lh * 1.8);
@@ -709,7 +800,7 @@ function lineChart(months, series, target, yTitle, W = 500, H = 230) {
 	let lx = tx0;
 	const ly = 4 + lh * 1.5;
 	const items = series.map(s => [s.name, s.color, null]);
-	if (target != null) items.push([`Target: ${g(target)} days`, "#B3261E", "5 3"]);
+	if (target != null) items.push([`Target: ${formatTime(target)}`, "#B3261E", "5 3"]);
 	for (const [name, color, dash] of items) {
 		const ln = svgEl("line", {x1: lx, y1: ly + 2, x2: lx + 18, y2: ly + 2, stroke: color, "stroke-width": 2});
 		if (dash) ln.setAttribute("stroke-dasharray", dash);
@@ -734,7 +825,7 @@ function lineChart(months, series, target, yTitle, W = 500, H = 230) {
 		const lines = [monthLong(months[i])];
 		for (const s of series) {
 			const v = s.ys[i];
-			lines.push(`${s.name}: ${v == null ? "n/a" : g(v) + " days"}`);
+			lines.push(`${s.name}: ${v == null ? "n/a" : formatTime(v)}`);
 			if (v != null) hover.append(svgEl("circle", {cx: x, cy: Y(v), r: 3.5, fill: "#FFFFFF", stroke: s.color, "stroke-width": 2}));
 		}
 		const w = Math.max(...lines.map(t => textWidth(t))), h = lines.length * 14;
@@ -756,12 +847,15 @@ function kind() { return document.querySelector("input[name=kind]:checked").valu
 function imagingCode() { return ({"CT": "CT", "MRI": "MRI", "Breast screening": "BREAST"})[$("imaging").value]; }
 
 // ---------------------------------------------------------------- form behaviour
+for (const [code, label] of Object.entries(ER_MEASURES)) $("measure").add(new Option(label, code));
 function onKind() {
-	const surgery = kind() === "surgery";
-	$("imagingOpts").hidden = surgery;
+	const surgery = kind() === "surgery", emergency = kind() === "emergency";
+	$("imagingOpts").hidden = surgery || emergency;
+	$("emergencyOpts").hidden = $("emergencyNotice").hidden = !emergency;
+	$("priorityOpts").hidden = emergency;
 	$("surgeryOpts").hidden = !surgery;
 	if (!surgery) hideList();
-	const screening = !surgery && $("imaging").value === "Breast screening";
+	const screening = kind() === "imaging" && $("imaging").value === "Breast screening";
 	$("priority").disabled = screening;
 	$("prioHelp").hidden = screening;
 	if (surgery && !state.procs.length) loadProcedures();
@@ -776,7 +870,7 @@ function prefetch() {
 	let svc, code;
 	try { svc = currentService(); code = normalizePostal($("postal").value); } catch (e) { return; }
 	const place = geocode(code);
-	if (svc.hasHistory) {
+	if (svc.hasHistory && !svc.isEmergency) {
 		siteHistory(PROVINCIAL_ID, svc);
 		place.then(([lat, lng]) => fetchJson(svc.listUrl(lat, lng, 1))).catch(() => {});
 	}
@@ -905,6 +999,7 @@ $("advToggle").addEventListener("click", () => {
 
 // ---------------------------------------------------------------- search
 function currentService() {
+	if (kind() === "emergency") return service("EMERGENCY", null, 2, $("measure").value);
 	if (kind() === "surgery") {
 		let proc = state.selectedProc;
 		if (!proc) {
@@ -930,7 +1025,7 @@ async function search() {
 		svc = currentService();
 		postal = normalizePostal($("postal").value);
 		radius = normalizeRadius($("radius").value);
-		priority = Number($("priority").value);
+		priority = svc.isEmergency ? null : Number($("priority").value);
 	} catch (e) { alert(e.message); return; }
 	hideList();
 	if (TOUCH.matches && document.activeElement) document.activeElement.blur();  // put the on-screen keyboard away
@@ -958,6 +1053,7 @@ function show(a) {
 	store(POSTAL_KEY, a.postal);
 	const svc = a.svc;
 	let specs = [], hint = resultsHint();
+	$("tree").classList.toggle("emergency", svc.isEmergency);
 	if (svc.isScreening) {
 		state.headings = ["Site", "km", "Estimated wait", ""];
 		state.short = state.headings;
@@ -967,11 +1063,12 @@ function show(a) {
 		state.sortCol = 2;
 		if (!a.screeningComplete) hint += " " + SCREENING_CAP_NOTE;
 	} else {
-		state.headings = ["Site", "km", `Latest ${P90_LABEL}`, "12-mo median"];
-		state.short = ["Site", "km", "Latest 90th pct (days)", "12-mo median"];
+		const format = svc.isEmergency ? fmtHours : fmtDays;
+		state.headings = ["Site", "km", svc.isEmergency ? "Latest 90th percentile (h, min)" : `Latest ${P90_LABEL}`, "12-mo median"];
+		state.short = ["Site", "km", svc.isEmergency ? "Latest 90th pct" : "Latest 90th pct (days)", "12-mo median"];
 		const spec = (r, k, i) => {
 			const isProv = r.site.id === PROVINCIAL_ID, km = isProv ? null : r.site.distanceKm;
-			return {id: "r" + i, values: [r.site.name, km == null ? "" : km.toFixed(1), fmtDays(r.latest), fmtDays(r.median)],
+			return {id: "r" + i, values: [r.site.name, km == null ? "" : km.toFixed(1), format(r.latest), format(r.median)],
 				keys: [r.site.name.toLowerCase(), km, r.latest, r.median == null ? null : [r.median, r.latest ?? 9e9]],
 				kind: k, build: f => historyDetail(f, r)};
 		};
@@ -1176,7 +1273,7 @@ function detailTitle(name, searchable) {
 	return title;
 }
 function historyDetail(panel, r) {
-	const a = state.analysis, p = a.priority, svc = a.svc;
+	const a = state.analysis, p = a.svc.measure ?? a.priority, svc = a.svc;
 	const isProv = r.site.id === PROVINCIAL_ID;
 	const h = (isProv ? a.province : a.hists.get(r.site.id)) || {p90: {}, within: {}, cases: {}, targets: {}};
 	const months = [...new Set([...Object.keys(h.p90), ...Object.keys(a.province ? a.province.p90 : {})])].sort();
@@ -1186,19 +1283,27 @@ function historyDetail(panel, r) {
 	let target = h.targets ? h.targets[p] : null;
 	if (target == null && a.province) target = a.province.targets[p];
 	const W = Math.max(260, Math.min(500, panel.clientWidth - 16));  // 500 wide, narrower to fit phones
-	panel.append(lineChart(months, series, target ?? null, `Priority ${p}, ${P90_LABEL}, by month`, W));
+	const title = svc.isEmergency ? "90th percentile (hours), by month" : `Priority ${p}, ${P90_LABEL}, by month`;
+	panel.append(lineChart(months, series, target ?? null, title, W, svc.isEmergency ? fmtHours : v => g(v) + " days"));
 	const rows = [];
 	if (!isProv) {
-		rows.push(["Address", fullAddress(r.site) || "Not listed"]);
-		rows.push(["Contact and fax", contactBox(r.site, svc)]);
+		rows.push([r.site.approximate ? "Approximate location" : "Address", fullAddress(r.site) || "Not listed"]);
+		if (svc.isEmergency) {
+			const {website, live, note} = r.site;
+			if (note) rows.push(["Site information", note]);
+			if (website) rows.push(["Opening hours", link(website === live ? "Check hours and current wait" : "Check the hospital website", website)]);
+			if (live && live !== website) rows.push(["Current wait", link("View the hospital's estimate", live)]);
+		} else rows.push(["Contact and fax", contactBox(r.site, svc)]);
 	}
-	const [mo, pct] = withinLatest(h, p, a.latestMonth);
-	const pct12 = withinPeriod(h, p, a.window);
-	const tgt = target != null ? ` (${g(target)}-day target)` : "";
-	const latestLine = mo ? `${fmtPct(pct)} in ${monthLong(mo)}` : "n/a in the latest month";
-	rows.push([`% patients ${svc.withinVerb} within target time${tgt}`, `${latestLine}\n${fmtPct(pct12)} in last 12 months`]);
+	if (!svc.isEmergency || target != null) {
+		const [mo, pct] = withinLatest(h, p, a.latestMonth);
+		const pct12 = withinPeriod(h, p, a.window);
+		const tgt = target != null ? ` (${g(target)}-${svc.isEmergency ? "hour" : "day"} target)` : "";
+		const latestLine = mo ? `${fmtPct(pct)} in ${monthLong(mo)}` : "n/a in the latest month";
+		rows.push([`% patients ${svc.withinVerb} within target time${tgt}`, `${latestLine}\n${fmtPct(pct12)} in last 12 months`]);
+	}
 	const [first, reported, total] = recordingSince(h, p);
-	rows.push(["Recording data since", first ? `${monthLong(first)} (reported in ${reported} of ${total} months)` : `No priority ${p} figures reported`]);
+	rows.push(["Recording data since", first ? `${monthLong(first)} (reported in ${reported} of ${total} months)` : svc.isEmergency ? "No figures reported" : `No priority ${p} figures reported`]);
 	const side = el("div", {class: "side"}, detailTitle(r.site.name, !isProv));
 	infoGrid(side, rows);
 	panel.append(side);
@@ -1237,17 +1342,21 @@ function exportCsv() {
 		a.screening.forEach((s, i) => w([i + 1, s.name, s.fullAddress, s.distanceKm.toFixed(1), s.waitText, s.waitDays == null ? "" : g(s.waitDays),
 			s.phone, s.ext, s.tollFree, s.accessible ? "yes" : "no", s.languages, s.lastUpdated ? s.lastUpdated.toISOString().slice(0, 10) : ""]));
 	} else {
-		w(["rank", "site_id", "site", "address", "km", "latest_p90_wait_days", "median_12mo_p90_wait_days", "pct_within_target_latest",
-			"pct_within_target_12mo", "recording_since", "main_phone", "booking_phone", "fax"]);
+		const p = a.svc.measure ?? a.priority;
+		const contactFields = a.svc.isEmergency ? ["hospital_website", "current_wait_url", "site_note"] : ["main_phone", "booking_phone", "fax"];
+		const unit = a.svc.isEmergency ? "hours" : "days";
+		w(["rank", "site_id", "site", "address", "km", `latest_p90_wait_${unit}`, `median_12mo_p90_wait_${unit}`, "pct_within_target_latest",
+			"pct_within_target_12mo", "recording_since", ...contactFields]);
 		const line = (rankNo, r, h) => {
 			const isProv = r.site.id === PROVINCIAL_ID;
 			let first = null, pct = null, pct12 = null;
-			if (h) { first = recordingSince(h, a.priority)[0]; pct = withinLatest(h, a.priority, a.latestMonth)[1]; pct12 = withinPeriod(h, a.priority, a.window); }
-			const c = isProv ? null : contactFor(r.site.id);
+			if (h) { first = recordingSince(h, p)[0]; pct = withinLatest(h, p, a.latestMonth)[1]; pct12 = withinPeriod(h, p, a.window); }
+			const c = isProv || a.svc.isEmergency ? null : contactFor(r.site.id);
 			const fax = c ? (a.svc.isSurgery ? c.surgery_fax : imagingFax(c, a.svc.modality)) : null;
 			w([rankNo, r.site.id, r.site.name, fullAddress(r.site), isProv ? "" : r.site.distanceKm.toFixed(1), r.latest == null ? "" : g(r.latest),
 				r.median == null ? "" : g(r.median), pct == null ? "" : g(pct), pct12 == null ? "" : String(roundHalfEven(pct12)),
-				first ? monthLabel(first) : "", c && c.main_phone || "", c && !a.svc.isSurgery && c.di_phone || "", fax || ""]);
+				first ? monthLabel(first) : "", ...(a.svc.isEmergency ? [r.site.website, r.site.live, r.site.note]
+					: [c && c.main_phone || "", c && !a.svc.isSurgery && c.di_phone || "", fax || ""])]);
 		};
 		if (a.provinceRow) line("", a.provinceRow, a.province);
 		a.rows.forEach((r, i) => line(i + 1, r, a.hists.get(r.site.id)));
@@ -1256,7 +1365,7 @@ function exportCsv() {
 		w(["lag_months", "mean_rho", "leader_top3_share", "chance_share", "pairs"]);
 		for (const s of a.lagStats) w([s.lag, s.rho.toFixed(3), s.kept.toFixed(3), s.chance.toFixed(3), s.pairs]);
 	}
-	const what = a.svc.isSurgery ? a.svc.procedure.name : a.svc.modality;
+	const what = a.svc.isEmergency ? `emergency-${a.svc.measure}` : a.svc.isSurgery ? a.svc.procedure.name : a.svc.modality;
 	const slug = what.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").join("-");
 	const d = new Date(), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 	const blob = new Blob(["﻿" + out.join("\r\n") + "\r\n"], {type: "text/csv;charset=utf-8"});

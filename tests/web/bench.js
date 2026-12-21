@@ -9,6 +9,7 @@
 		{name: "MRI 100 km P3", kind: "imaging", imaging: "MRI", radius: "100", priority: "3"},
 		{name: "Knee 40 km", kind: "surgery", proc: /knee replacement/i, wait: "2", radius: "40", priority: "4"},
 		{name: "Breast 40 km", kind: "imaging", imaging: "Breast screening", radius: "40", priority: "4"},
+		{name: "Emergency 10 km", kind: "emergency", radius: "10"},
 	];
 	const $ = id => document.getElementById(id);
 	const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
@@ -37,6 +38,22 @@
 		const ms = Math.round(performance.now() - t0);
 		const log = (await (await fetch("/__log")).json());
 		csv = ""; $("exportBtn").click(); await new Promise(r => setTimeout(r, 50));
+		if (s.kind === "emergency") {
+			if (!$("tree").querySelector('a[href^="https://unityhealth.to/"]') || !csv.includes("hospital_website,current_wait_url") ||
+				!csv.includes("ED_wait_times.aspx") || $("resultsHint").textContent.includes("Historical") || csv.includes("\uFFFD"))
+				throw new Error("Missing emergency links or unexpected label");
+			const reports = log.filter(e => e.url === "/emergency");
+			if (!reports.length || reports.some(e => e.concurrent > 3) || !csv.includes("latest_p90_wait_hours") ||
+				!$("tree").innerText.includes("5h 36m")) throw new Error("Unexpected emergency results or concurrency");
+			for (const measure of ["L", "NAH", "A"]) {
+				$("measure").value = measure;
+				await search();
+				if (!$("tree").innerText.includes("hour target")) throw new Error("Missing target for " + measure);
+			}
+			if ((await (await fetch("/__log")).json()).length !== log.length) throw new Error("Measure change refetched data");
+			$("measure").value = "PIA";
+			await search();
+		}
 		const shown = [$("tree").innerText, $("lagBody").innerText, $("updated").textContent, csv].join("\n---\n");
 		out.push({name: s.name, ms, requests: log.length - before, prefetched: before, peak: Math.max(0, ...log.map(e => e.concurrent)),
 			rows: document.querySelectorAll("#tbody tr.row").length, digest: hash(shown)});

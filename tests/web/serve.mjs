@@ -21,6 +21,7 @@ const latency = live ? 0 : Number(process.argv[4] || 180);
 const fixture = name => JSON.parse(fs.readFileSync(path.join(here, "../fixtures", name), "utf8"));
 
 const LIVE_BASE = "https://or.hqontario.ca";
+const ED_BASE = "https://drivepublic.hqontario.ca/Report/GetWaitTimesEDData";
 const PROVINCE = -354;
 const lists = {
 	imaging: [fixture("wtdata-ct-page1.json"), fixture("wtdata-page2.json")],
@@ -43,7 +44,11 @@ function chart(kind, id) {
 	if (id === PROVINCE) return provinceChart[kind];
 	return charts[kind][Math.abs(id) % charts[kind].length];
 }
-function api(url) {
+function api(url, query) {
+	if (url === "/api/emergency") {
+		const id = Number(query.get("org_ID"));
+		return fixture("emergency-1359.json").map(r => r.Org_ID === PROVINCE ? r : {...r, Org_ID: id});
+	}
 	const p = url.split("/").filter(Boolean).slice(1);  // drop "api"
 	const area = `${p[0]}/${p[1]}`.toLowerCase();
 	if (area.startsWith("city/postalcode")) return fixture("postalcode-m5h2n2.json");
@@ -66,7 +71,7 @@ http.createServer((req, res) => {
 	if (url.startsWith("/api/")) {
 		const entry = { url: url.slice(4), start: Date.now(), concurrent: ++active };
 		log.push(entry);
-		const body = api(url);
+		const body = api(url, new URL(req.url, "http://localhost").searchParams);
 		return setTimeout(() => { active--; entry.end = Date.now(); json(body ? 200 : 404, body || { error: "no mock" }); }, latency);
 	}
 	const file = path.join(docs, url === "/" ? "index.html" : url);
@@ -76,7 +81,7 @@ http.createServer((req, res) => {
 		const text = body.toString("utf8");
 		// Every mention of the live host is redirected, so a mock run can never reach Ontario Health.
 		if (!text.includes(`const BASE = "${LIVE_BASE}"`)) { res.writeHead(500); return res.end("index.html no longer declares the live API base; update tests/web/serve.mjs"); }
-		body = text.replaceAll(LIVE_BASE, "/api");
+		body = text.replaceAll(LIVE_BASE, "/api").replaceAll(ED_BASE, "/api/emergency");
 	}
 	res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
 	res.end(body);

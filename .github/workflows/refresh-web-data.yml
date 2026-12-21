@@ -18,12 +18,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Refresh ER directory on Sundays and manual runs
+        id: emergency
+        continue-on-error: true
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(date -u +%u)" = 7 ]; then
+            python src/build_emergency.py
+          fi
       - name: Build data files
+        id: screening
+        continue-on-error: true
         run: python src/build_web_data.py
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/screening.js docs/contacts.js
-          git diff --cached --quiet || git commit -m "Refresh breast screening snapshot"
+          git add docs/screening.js docs/contacts.js docs/emergency.js
+          git diff --cached --quiet || git commit -m "Refresh wait time data"
           git push
+      - name: Report refresh failures after saving successful updates
+        if: steps.emergency.outcome == 'failure' || steps.screening.outcome == 'failure'
+        run: exit 1

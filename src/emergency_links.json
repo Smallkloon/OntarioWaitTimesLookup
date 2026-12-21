@@ -1,0 +1,613 @@
+{
+  "1264": {
+    "live": "https://www.niagarahealth.on.ca/site/waiting-times",
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.niagarahealth.on.ca/site/emergency-and-urgent-care"
+  },
+  "1274": {
+    "website": "https://www.nygh.on.ca/care-service/emergency-care/"
+  },
+  "1307": {
+    "live": "https://sah.on.ca/programs-services/emergency-services/ed-wait-time-clock/",
+    "website": "https://sah.on.ca/programs-services/emergency-services/"
+  },
+  "1311": {
+    "website": "https://www.shn.ca/areas-of-care/emergency-and-urgent-care/"
+  },
+  "1339": {
+    "live": "https://www.hamiltonemergencywaittimes.ca/",
+    "website": "https://www.stjoes.ca/hospital-services/emergency-services/emergency-department%2C-charlton-campus"
+  },
+  "1359": {
+    "live": "https://www.uhn.ca/PatientsFamilies/Visit_UHN/Emergency/Pages/ED_wait_times.aspx",
+    "website": "https://www.uhn.ca/PatientsFamilies/Visit_UHN/Emergency"
+  },
+  "1364": {
+    "live": "https://www.uhn.ca/PatientsFamilies/Visit_UHN/Emergency/Pages/ED_wait_times.aspx",
+    "website": "https://www.uhn.ca/PatientsFamilies/Visit_UHN/Emergency"
+  },
+  "2355": {
+    "website": "https://www.waha.ca/service/emergency/"
+  },
+  "2368": {
+    "website": "https://www.nshn.care/emergency-department-rlm"
+  },
+  "3742": {
+    "website": "https://www.sinaihealth.ca/areas-of-care/emergency-department"
+  },
+  "4800": {
+    "website": "https://unityhealth.to/clinics-services/emergency-department-2/"
+  },
+  "4802": {
+    "website": "https://www.mackenziehealth.ca/programs-services/emergency-and-urgent-care"
+  },
+  "4805": {
+    "website": "https://www.hrh.ca/emergency/"
+  },
+  "4823": {
+    "website": "https://www.nshn.care/emergencydepartment"
+  },
+  "4824": {
+    "note": "Children's emergency department.",
+    "website": "https://www.sickkids.ca/en/emergency/emergency-department/"
+  },
+  "4825": {
+    "website": "https://qch.on.ca/EmergencyDepartment"
+  },
+  "4827": {
+    "website": "https://www.shn.ca/areas-of-care/emergency-and-urgent-care/"
+  },
+  "4828": {
+    "live": "https://www.niagarahealth.on.ca/site/waiting-times",
+    "website": "https://www.niagarahealth.on.ca/site/emergency-and-urgent-care"
+  },
+  "4829": {
+    "live": "https://www.niagarahealth.on.ca/site/waiting-times",
+    "website": "https://www.niagarahealth.on.ca/site/emergency-and-urgent-care"
+  },
+  "4831": {
+    "website": "https://unityhealth.to/clinics-services/emergency-department-2/"
+  },
+  "4832": {
+    "website": "https://www.rvh.on.ca/areas-of-care/emergency-services/"
+  },
+  "4833": {
+    "live": "https://southlake.ca/emergency-department-wait-times/",
+    "website": "https://southlake.ca/patient-care-program/emergency/"
+  },
+  "4834": {
+    "website": "https://www.gghorg.ca/contact-us/"
+  },
+  "4835": {
+    "live": "https://www.niagarahealth.on.ca/site/waiting-times",
+    "website": "https://www.niagarahealth.on.ca/site/emergency-and-urgent-care"
+  },
+  "4836": {
+    "website": "https://espanolaregionalhospital.ca/programs-and-services/emergency-acute-care"
+  },
+  "4837": {
+    "live": "https://www.hamiltonemergencywaittimes.ca/",
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.stjoes.ca/hospital-services/emergency-services/urgent-care-centre%2C-king-campus"
+  },
+  "4838": {
+    "website": "https://www.woodstockhospital.ca/emergency-department/"
+  },
+  "4839": {
+    "website": "https://www.ruralroadshealthservices.ca/our-hospitals/ahi/emergency-department/"
+  },
+  "4840": {
+    "website": "https://hsnsudbury.ca/en/Services-and-Specialties/Critical-and-Emergency-Care/Emergency-Department"
+  },
+  "4841": {
+    "website": "https://www.hwmh.ca/programs-services/emergency-department/"
+  },
+  "4842": {
+    "website": "https://www.pemreghos.org/emergency"
+  },
+  "4843": {
+    "website": "https://www.prhc.on.ca/healthcare-services/emergency-department-step/"
+  },
+  "4844": {
+    "website": "https://www.hpha.ca/findemergency"
+  },
+  "4845": {
+    "website": "https://www.hpha.ca/findemergency"
+  },
+  "4846": {
+    "website": "https://www.stegh.on.ca/hospital-services/emergency-department/"
+  },
+  "4847": {
+    "website": "https://cmh.ca/emergency-department"
+  },
+  "4848": {
+    "website": "https://www.huronhealthsystem.ca/emergency"
+  },
+  "4849": {
+    "website": "https://www.ottawahospital.on.ca/en/departments-and-services/emergency-department"
+  },
+  "4850": {
+    "website": "https://www.sbghc.on.ca/programs-services/emergency-department/"
+  },
+  "4851": {
+    "website": "https://www.huronhealthsystem.ca/emergency"
+  },
+  "4852": {
+    "website": "https://www.ottawahospital.on.ca/en/departments-and-services/emergency-department"
+  },
+  "4853": {
+    "website": "https://www.whgh.ca/programs_services/24-7-emergency/"
+  },
+  "4854": {
+    "website": "https://www.hrh.ca/emergency/"
+  },
+  "4855": {
+    "note": "Children's emergency department.",
+    "website": "https://www.cheo.on.ca/en/clinics-programs/emergency-care/"
+  },
+  "4856": {
+    "website": "https://lacgh.napanee.on.ca/service/emergency-services/"
+  },
+  "4857": {
+    "website": "https://www.ruralroadshealthservices.ca/our-hospitals/tdmh/emergency-department/"
+  },
+  "4858": {
+    "website": "https://www.sbghc.on.ca/programs-services/emergency-department/"
+  },
+  "4859": {
+    "website": "https://www.sbghc.on.ca/programs-services/emergency-department/"
+  },
+  "4860": {
+    "website": "https://www.sbghc.on.ca/programs-services/emergency-department/"
+  },
+  "4861": {
+    "website": "https://quintehealth.ca/care-service/emergency-department/"
+  },
+  "4862": {
+    "website": "https://quintehealth.ca/care-service/emergency-department/"
+  },
+  "4863": {
+    "website": "https://quintehealth.ca/care-service/emergency-department/"
+  },
+  "4864": {
+    "website": "https://quintehealth.ca/care-service/emergency-department/"
+  },
+  "4865": {
+    "website": "https://www.aghospital.on.ca/emergency-services"
+  },
+  "4866": {
+    "website": "https://www.hpha.ca/findemergency"
+  },
+  "4867": {
+    "live": "https://cmh.org/services/emergency-department/wait-time-clock",
+    "website": "https://cmh.org/services/emergency"
+  },
+  "4868": {
+    "live": "https://www.erieshoreshealthcare.ca/waittimes",
+    "website": "https://www.erieshoreshealthcare.ca/emergency"
+  },
+  "4869": {
+    "website": "https://kingstonhsc.ca/emergency-care"
+  },
+  "4870": {
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://kingstonhsc.ca/programs-and-departments/urgent-care-centre"
+  },
+  "4871": {
+    "live": "https://www.wrhn.ca/healthcare-services/emergency-departments",
+    "website": "https://www.wrhn.ca/healthcare-services/emergency-departments"
+  },
+  "4872": {
+    "website": "https://www.osmh.on.ca/emergency-services/"
+  },
+  "4873": {
+    "website": "https://bluewaterhealth.ca/areas-of-care/emergency-department/"
+  },
+  "4874": {
+    "website": "https://gmch.whca.ca/emergency-department"
+  },
+  "4875": {
+    "website": "https://lwha.ca/care/emergency/"
+  },
+  "4876": {
+    "website": "https://lwha.ca/care/emergency/"
+  },
+  "4877": {
+    "website": "https://www.blancheriverhealth.ca/areas-of-care/emergency-medicine"
+  },
+  "4878": {
+    "website": "https://www.nosh.ca/"
+  },
+  "4879": {
+    "live": "https://tadh.com/er-wait-times/",
+    "website": "https://tadh.com/programs-services/emergency-department/"
+  },
+  "4880": {
+    "website": "https://www.riversidehealthcare.ca/emergency-services"
+  },
+  "4881": {
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.riversidehealthcare.ca/urgent-care"
+  },
+  "4882": {
+    "website": "https://www.riversidehealthcare.ca/emergency-rrhc"
+  },
+  "4883": {
+    "website": "https://mhalliance.on.ca/service/emergency-departments/"
+  },
+  "4884": {
+    "website": "https://hopitalmontfort.com/en/emergency"
+  },
+  "4885": {
+    "website": "https://www.brightshores.ca/emergency-department/"
+  },
+  "4886": {
+    "website": "https://www.brightshores.ca/emergency-department/"
+  },
+  "4887": {
+    "website": "https://www.brightshores.ca/emergency-department/"
+  },
+  "4888": {
+    "website": "https://www.brightshores.ca/emergency-department/"
+  },
+  "4889": {
+    "website": "https://www.brightshores.ca/emergency-department/"
+  },
+  "4890": {
+    "website": "https://www.mackenziehealth.ca/programs-services/emergency-and-urgent-care"
+  },
+  "4891": {
+    "website": "https://www.shn.ca/areas-of-care/emergency-and-urgent-care/"
+  },
+  "4892": {
+    "live": "https://edwt.lh.ca/",
+    "website": "https://www.lh.ca/our-services/emergency-and-urgent-care/"
+  },
+  "4893": {
+    "website": "https://www.ngh.on.ca/programs_services/24-7-emergency/"
+  },
+  "4894": {
+    "website": "https://www.josephbranthospital.ca/areas-of-care/emergency-department"
+  },
+  "4895": {
+    "website": "https://www.senhosp.ca/"
+  },
+  "4896": {
+    "website": "https://mhalliance.on.ca/service/emergency-departments/"
+  },
+  "4897": {
+    "live": "https://www.headwatershealth.ca/areas-of-care/emergency-care/emergency-wait-times/",
+    "website": "https://www.headwatershealth.ca/areas-of-care/emergency-care/"
+  },
+  "4898": {
+    "website": "https://www.mrha.ca/emergencydepartment"
+  },
+  "4899": {
+    "website": "https://www.mh.on.ca/aboutsmh"
+  },
+  "4900": {
+    "website": "https://www.wngh.ca/contact/"
+  },
+  "4901": {
+    "website": "https://www.hpha.ca/findemergency"
+  },
+  "4902": {
+    "website": "https://www.ndh.on.ca/emergency/"
+  },
+  "4903": {
+    "live": "https://edwt.lh.ca/",
+    "website": "https://www.lh.ca/our-services/emergency-and-urgent-care/"
+  },
+  "4904": {
+    "live": "https://edwt.lh.ca/",
+    "website": "https://www.lh.ca/our-services/emergency-and-urgent-care/"
+  },
+  "4905": {
+    "live": "https://edwt.lh.ca/",
+    "website": "https://www.lh.ca/our-services/emergency-and-urgent-care/"
+  },
+  "4906": {
+    "website": "https://www.sfmhosp.com/home/"
+  },
+  "4907": {
+    "website": "https://rmh.org/programs-and-services/emergency-department"
+  },
+  "4908": {
+    "website": "https://www.blancheriverhealth.ca/areas-of-care/emergency-medicine"
+  },
+  "4909": {
+    "live": "https://www.wrhn.ca/healthcare-services/emergency-departments",
+    "website": "https://www.wrhn.ca/healthcare-services/emergency-departments"
+  },
+  "4910": {
+    "website": "https://www.drdh.org/contact-hours/contact-information-hours/"
+  },
+  "4911": {
+    "website": "https://www.ndmh.ca/about-our-hospital"
+  },
+  "4912": {
+    "website": "https://www.renfrewhosp.com/ER"
+  },
+  "4913": {
+    "website": "https://www.micsgroup.com/contact-us/"
+  },
+  "4914": {
+    "website": "https://www.brockvillegeneralhospital.ca/programs-services/emergency-department/"
+  },
+  "4915": {
+    "website": "https://www.mattawahealth.ca/MattawaHospital"
+  },
+  "4916": {
+    "website": "https://www.mrha.ca/emergencydepartment"
+  },
+  "4917": {
+    "website": "https://www.hdhospital.ca"
+  },
+  "4918": {
+    "website": "https://www.hornepaynecommunityhospital.ca/"
+  },
+  "4919": {
+    "note": "The Minden emergency department has closed.",
+    "website": "https://hhhs.ca/hospital/emergency-department"
+  },
+  "4920": {
+    "website": "https://www.haltonhealthcare.on.ca/emergency-department"
+  },
+  "4921": {
+    "website": "https://www.haltonhealthcare.on.ca/emergency-department"
+  },
+  "4922": {
+    "website": "https://www.kdh.on.ca/services/24-hour-emergency/"
+  },
+  "4923": {
+    "website": "https://www.srfhosp.ca/"
+  },
+  "4924": {
+    "website": "https://www.redlakehospital.ca/"
+  },
+  "4925": {
+    "live": "https://cgmh.on.ca/emergency-wait-times.php",
+    "website": "https://cgmh.on.ca/"
+  },
+  "4926": {
+    "website": "https://www.arnpriorregionalhealth.ca/contact-us/"
+  },
+  "4927": {
+    "website": "https://www.lwdh.on.ca/"
+  },
+  "4928": {
+    "website": "https://www.mhc.on.ca/our-patient-services/out-patient-services/emergency-department"
+  },
+  "4929": {
+    "website": "https://www.mhc.on.ca/our-patient-services/out-patient-services/emergency-department"
+  },
+  "4930": {
+    "website": "https://sschs.ca/"
+  },
+  "4931": {
+    "live": "https://sunnybrook.ca/ed-wait-times/",
+    "website": "https://sunnybrook.ca/departments/emergency-department/"
+  },
+  "4932": {
+    "website": "https://www.micsgroup.com/contact-us/"
+  },
+  "4933": {
+    "website": "https://nwhc.whca.ca/emergency-department"
+  },
+  "4934": {
+    "website": "https://nwhc.whca.ca/emergency-department"
+  },
+  "4935": {
+    "website": "https://www.tehn.ca/programs-services/emergency-department"
+  },
+  "4936": {
+    "live": "https://www.hamiltonemergencywaittimes.ca/",
+    "website": "https://www.hamiltonhealthsciences.ca/areas-of-care/emergency-care/emergency-departments/"
+  },
+  "4937": {
+    "live": "https://www.niagarahealth.on.ca/site/waiting-times",
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.niagarahealth.on.ca/site/emergency-and-urgent-care"
+  },
+  "4938": {
+    "website": "https://www.nygh.on.ca/care-service/emergency-care/"
+  },
+  "4939": {
+    "live": "https://www.oakvalleyhealth.ca/emergency-wait-times-at-markham-stouffville-hospital/",
+    "website": "https://www.oakvalleyhealth.ca/clinics-departments/emergency-department/"
+  },
+  "4940": {
+    "website": "https://www.wpshc.com/about-us/contact-us/"
+  },
+  "4941": {
+    "live": "https://nhh.ca/patients/wait-times",
+    "website": "https://nhh.ca/Patients/PatientCareServices/AcuteCare/EmergencyServices"
+  },
+  "4942": {
+    "website": "https://www.ckha.on.ca/hospital-services/emergency-department/"
+  },
+  "4943": {
+    "website": "https://www.chatham-kent.ca/livingck/livinginck/healthandwellness/Pages/Hospitals-and-Emergencies.aspx"
+  },
+  "4944": {
+    "website": "https://sjghel.ca/care-services/the-hospital/emergency-department/"
+  },
+  "4945": {
+    "live": "https://gbgh.on.ca/programs-and-services/emergency-department/wait-times-clock/",
+    "website": "https://gbgh.on.ca/programs-and-services/emergency-department/"
+  },
+  "4946": {
+    "note": "Psychiatric emergency department.",
+    "website": "https://www.camh.ca/en/patients-and-families/programs-and-services/emergency-department"
+  },
+  "4947": {
+    "website": "https://www.hgmh.on.ca/en"
+  },
+  "4948": {
+    "live": "https://www.williamoslerhs.ca/areas-of-care/emergency-and-urgent-care/emergency-and-urgent-care-wait-times/",
+    "website": "https://www.williamoslerhs.ca/areas-of-care/emergency-and-urgent-care/"
+  },
+  "4949": {
+    "live": "https://www.lhsc.on.ca/adult-ed/emergency-department-wait-times",
+    "note": "The wait estimate is for adult emergency care.",
+    "website": "https://www.lhsc.on.ca/patients-visitors/in-an-emergency"
+  },
+  "4950": {
+    "website": "https://www.drhc.on.ca/emergency"
+  },
+  "4951": {
+    "live": "https://stevensonhospital.ca/emergencywaittimeed",
+    "website": "https://stevensonhospital.ca/emergency"
+  },
+  "4952": {
+    "website": "https://ldhc.com/Programs-Services/Emergency-Services"
+  },
+  "4953": {
+    "website": "https://www.psfdh.on.ca/emergency"
+  },
+  "4954": {
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.sjhc.london.on.ca/areas-of-care/urgent-care-centre"
+  },
+  "4955": {
+    "website": "https://bluewaterhealth.ca/areas-of-care/emergency-department/"
+  },
+  "4956": {
+    "website": "https://www.geraldtondh.com/contact-us"
+  },
+  "4957": {
+    "website": "https://www.temiskaming-hospital.com/emergency-department"
+  },
+  "4958": {
+    "website": "https://www.wdmh.on.ca/emergency"
+  },
+  "4959": {
+    "website": "https://hgh.ca/programs-services/#emergency-care"
+  },
+  "4960": {
+    "website": "https://www.micsgroup.com/contact-us/"
+  },
+  "4961": {
+    "live": "https://www.hamiltonemergencywaittimes.ca/",
+    "website": "https://www.hamiltonhealthsciences.ca/areas-of-care/emergency-care/emergency-departments/"
+  },
+  "4962": {
+    "live": "https://www.hamiltonemergencywaittimes.ca/",
+    "note": "Children's emergency department.",
+    "website": "https://www.hamiltonhealthsciences.ca/areas-of-care/emergency-care/emergency-departments/"
+  },
+  "4963": {
+    "live": "https://www.lhsc.on.ca/adult-ed/emergency-department-wait-times",
+    "note": "The wait estimate is for adult emergency care.",
+    "website": "https://www.lhsc.on.ca/patients-visitors/in-an-emergency"
+  },
+  "4964": {
+    "website": "https://tbrhsc.net/programs-services/emergency-critical-care-services/"
+  },
+  "4965": {
+    "website": "https://www.psfdh.on.ca/emergency"
+  },
+  "4966": {
+    "website": "https://hhhs.ca/hospital/emergency-department"
+  },
+  "4967": {
+    "website": "https://www.brightshores.ca/emergency-department/"
+  },
+  "4968": {
+    "live": "https://www.wrh.on.ca/EmergencyWaitTimes",
+    "website": "https://www.wrh.on.ca/EmergencyServices"
+  },
+  "4969": {
+    "website": "https://www.cornwallhospital.ca/en/Emergency"
+  },
+  "4970": {
+    "website": "https://www.oakvalleyhealth.ca/our-hospitals/uxbridge-hospital/"
+  },
+  "4971": {
+    "website": "https://www.mahc.ca/areas-of-care/emergency-departments/"
+  },
+  "4972": {
+    "website": "https://www.mahc.ca/areas-of-care/emergency-departments/"
+  },
+  "4973": {
+    "website": "https://www.haltonhealthcare.on.ca/emergency-department"
+  },
+  "4974": {
+    "live": "https://www.bchsys.org/care-services/emergency-department/",
+    "website": "https://www.bchsys.org/care-services/emergency-department/"
+  },
+  "4975": {
+    "live": "https://www.bchsys.org/care-services/urgent-care-centre/",
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.bchsys.org/care-services/urgent-care-centre/"
+  },
+  "4976": {
+    "live": "https://www.williamoslerhs.ca/areas-of-care/emergency-and-urgent-care/emergency-and-urgent-care-wait-times/",
+    "website": "https://www.williamoslerhs.ca/areas-of-care/emergency-and-urgent-care/"
+  },
+  "4978": {
+    "website": "https://www.waha.ca/service/emergency/"
+  },
+  "4979": {
+    "website": "https://www.waha.ca/service/emergency/"
+  },
+  "4980": {
+    "website": "https://www.waha.ca/service/emergency/"
+  },
+  "4981": {
+    "website": "https://nbrhc.on.ca/patients-visitors/visiting-us/time-spent-in-the-emergency-department/"
+  },
+  "4982": {
+    "live": "https://www.hamiltonemergencywaittimes.ca/",
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.hamiltonhealthsciences.ca/about-us/our-organization/our-locations/west-end-clinic-urgent-care-centre"
+  },
+  "4983": {
+    "live": "https://www.thp.ca/emergency/A/visit-ed.html",
+    "website": "https://www.thp.ca/emergency/A/visit.html"
+  },
+  "4984": {
+    "live": "https://www.thp.ca/emergency/A/visit-ed.html",
+    "website": "https://www.thp.ca/emergency/A/visit.html"
+  },
+  "4985": {
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.thp.ca/emergency/A/visit.html"
+  },
+  "4987": {
+    "website": "https://www.nshn.care/thessalon"
+  },
+  "4988": {
+    "live": "https://www.wrh.on.ca/EmergencyWaitTimes",
+    "website": "https://www.wrh.on.ca/EmergencyServices"
+  },
+  "4989": {
+    "website": "https://www.hamiltonhealthsciences.ca/areas-of-care/emergency-care/emergency-departments/"
+  },
+  "4990": {
+    "website": "https://www.hrh.ca/emergency/"
+  },
+  "4991": {
+    "website": "https://www.hrh.ca/emergency/"
+  },
+  "5038": {
+    "website": "https://www.nosh.ca/contact-us"
+  },
+  "5066": {
+    "live": "https://www.williamoslerhs.ca/areas-of-care/emergency-and-urgent-care/emergency-and-urgent-care-wait-times/",
+    "note": "Urgent care centre. Check hours and services before visiting.",
+    "website": "https://www.williamoslerhs.ca/areas-of-care/emergency-and-urgent-care/"
+  },
+  "6003": {
+    "website": "https://slmhc.on.ca/departments-and-services/emergency/"
+  },
+  "6577": {
+    "website": "https://www.blancheriverhealth.ca/areas-of-care/emergency-medicine"
+  },
+  "6578": {
+    "website": "https://www.blancheriverhealth.ca/areas-of-care/emergency-medicine"
+  },
+  "6585": {
+    "website": "https://www.mackenziehealth.ca/programs-services/emergency-and-urgent-care"
+  }
+}
